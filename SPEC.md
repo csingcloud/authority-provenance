@@ -1,6 +1,6 @@
-# Authority Provenance bundle v0.1.1
+# Authority Provenance bundle v0.1.2
 
-**Version:** 0.1.1 (2026-10-25; changes in §12) · **Editor:** Cliff Singletary
+**Version:** 0.1.2 (2026-12-29; changes in §12) · **Editor:** Cliff Singletary
 (Cerydora LLC) · **License:** CC BY 4.0 for this text (`LICENSE-SPEC`);
 Apache-2.0 for the schema and the reference verifier (`LICENSE`).
 **Companion:** *Authority Provenance: Standing of Delegated Authority Behind
@@ -17,7 +17,7 @@ RFC 2119 and RFC 8174 when, and only when, they appear in capitals.
 
 **Authority Provenance** is the recorded answer to who granted a non-human
 actor its authority, under what declared terms, and whether that authority
-was still in force when the actor acted. An Authority Provenance record binds
+was still in force at the record's sealed cutoff. An Authority Provenance record binds
 the grant to the grantor's identity as verified by the organization's
 identity provider, states how each declared condition was judged at a sealed
 cutoff, and is sealed so that a third party can check, from the record alone,
@@ -93,10 +93,15 @@ members.
 - **That the grantor was authorized by the organization to make the grant.**
   The approver's institutional authority is not carried. A verifier reports
   it as not included.
-- **The grantor's account status** at the grant or at the cutoff. The
-  immutable identity key of the approver and that key's lifecycle are not
-  carried in the examiner projection. A verifier reports them as not
-  included.
+- **The grantor's account status**, unless the record carries the optional
+  `standing_summary` member (`FORMAT.md` §1.12). That member states, for the
+  record's own cycle and by role category, the account status the issuer
+  recorded, or that it is withheld. It names no person and does not state the
+  status at the time of the grant. The approver's immutable identity key and
+  that key's status history are not carried in the examiner projection. A
+  verifier reports the identity key as not included. It reports the account
+  status and the status history as not included when the record does not carry
+  that member.
 - **That the actor that acted is the actor that was bound.** Actor continuity
   is not carried.
 - **That a control or regulation is satisfied.** Determinations say whether
@@ -259,7 +264,7 @@ canonical serialization, seal or signing input, algorithms, the top-level
 member set, or the meaning of an existing envelope member requires a new
 `format_version`. Algorithms are fixed per version; there is no negotiation.
 
-`FORMAT.md` §1.12 names three optional payload members that a verifier may
+`FORMAT.md` §1.12 names four optional payload members that a verifier may
 read and report and must not require.
 
 ## 6. Determinations and evaluation states
@@ -414,8 +419,16 @@ Authorization, that the projection is a complete rendering of it.
 ## 8. Reserved vocabulary
 
 These terms are reserved so that a later version can carry them as additive
-members (§5.6). A version 0.1 bundle does not carry them, and a version 0.1
-verifier reports them as not included. They are named here, not specified.
+members (§5.6). They are named here, not specified. A version 0.1 bundle does
+not carry them, with one exception: the optional `standing_summary` member
+(`FORMAT.md` §1.12) carries a limited part of "Authorizer lifecycle" and
+"Standing". It gives the recorded account status and attestation currency, by
+role category, for the record's own cycle. It carries no status history and no
+identity key, and does not state whether a grant can be relied upon. Where a
+record does not carry the authorizer reference, authorizer lifecycle, actor
+continuity, revalidation or drift states, a version 0.1 verifier reports them
+as not included. When the record carries `standing_summary`, the verifier
+reports that member in place of authorizer lifecycle.
 
 - **Authorizer reference.** The approver's immutable identity key, as
   distinct from a reusable label.
@@ -475,6 +488,20 @@ a compliance determination.
   doi:10.5281/zenodo.23105657.
 
 ## 12. Changes
+
+- **v0.1.2** (2026-12-29). Additive. `FORMAT.md` §1.12 names a fourth optional
+  payload member, `standing_summary`, and specifies its entries; the schema
+  admits it; one example carries it. A bundle without it is unchanged, and it
+  changes no result or exit code. The reference verifier (1.1.0) prints it,
+  gains a `--version` flag, and now reports every additive member verbatim as
+  §5.6 requires: verifier 1.0.0 reported only the optional members it knew by
+  name. No change to the envelope, the serialization, the seal or signature
+  constructions, the required payload members, the verification procedure
+  (§7) or any existing example. `format_version` stays 1.
+  Editorial: §1 and the README say "in force at the record's sealed cutoff"
+  where v0.1.1 said "when the actor acted". A record judges standing once,
+  at its cutoff; it does not judge each action at the action's own time.
+  §3.6 and §8 say what the member carries and what it does not.
 
 - **v0.1.1** (2026-10-25). Editorial. `FORMAT.md` §1.12 names the optional
   payload members the reference verifier reads, and §5.6 points to it. The

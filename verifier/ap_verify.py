@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reference verifier for Authority Provenance bundles.
 
-Implements Authority Provenance bundle v0.1.1 (SPEC.md and FORMAT.md), format
+Implements Authority Provenance bundle v0.1.2 (SPEC.md and FORMAT.md), format
 `cerydora-proof-bundle`,
 version 1 (payload schema 1), from the specification alone. This
 tool deliberately imports NOTHING from the Cerydora engine and nothing
@@ -22,6 +22,7 @@ you supply `--key` from an independent channel.
 
 Usage:
     <verifier> bundle.json [--key ISSUER_PUBLIC_KEY] [--json]
+    <verifier> --version
 
 (The program name printed is the name the verifier was invoked under.)
 
@@ -40,6 +41,11 @@ import hashlib
 import json
 import os
 import sys
+
+#: The verifier's own version, printed by --version. The specification it
+#: implements has its own version number.
+VERIFIER_VERSION = "1.1.0"
+SPEC_VERSION = "0.1.2"
 
 FORMAT_ID = "cerydora-proof-bundle"
 SUPPORTED_VERSIONS = (1,)
@@ -464,6 +470,34 @@ def determination_counts(payload):
     return counts
 
 
+# SPEC.md §5.6: members this verifier knows by name. Any other member of
+# `payload`, `issuer` or `entitlement` is additive and is reported verbatim.
+OPTIONAL_PAYLOAD_MEMBERS = ("principal_results", "execution_results", "revalidation_results", "standing_summary")
+ISSUER_MEMBERS = ("deployment_id", "identity_class", "public_key", "key_id")
+ENTITLEMENT_MEMBERS = ("state", "schema")
+
+
+def additive_members(payload, issuer, entitlement) -> dict:
+    """SPEC.md §5.6: every member this format version does not define, by
+    the object that carries it, with its value as carried. A named optional
+    member that is present but is not an array is reported here too, so it
+    is never silently dropped. Empty when the bundle carries none."""
+    found = {}
+    known = (
+        ("payload", payload, set(PAYLOAD_SCHEMA) | set(OPTIONAL_PAYLOAD_MEMBERS)),
+        ("issuer", issuer, set(ISSUER_MEMBERS)),
+        ("entitlement", entitlement, set(ENTITLEMENT_MEMBERS)),
+    )
+    for where, obj, names in known:
+        extra = {name: value for name, value in obj.items() if name not in names}
+        if where == "payload":
+            extra.update({name: obj[name] for name in OPTIONAL_PAYLOAD_MEMBERS
+                          if name in obj and not isinstance(obj[name], list)})
+        if extra:
+            found[where] = extra
+    return found
+
+
 def optional_list(payload, name):
     """An additive payload member (SPEC.md §5.6) that format version 1 does not
     define. Returned only when present as a list; absence is reported as
@@ -601,6 +635,13 @@ def verify(raw: bytes, trusted_key_hex=None) -> dict:
         "execution_results": optional_list(payload, "execution_results"),
         "revalidation_results": optional_list(payload, "revalidation_results"),
     }
+    # Reported only when carried, so a bundle without it reports as before.
+    standing = optional_list(payload, "standing_summary")
+    if standing is not None:
+        result["facts"]["standing_summary"] = standing
+    additive = additive_members(payload, issuer, entitlement)
+    if additive:
+        result["facts"]["additive_members"] = additive
 
     conformance = "PASS"
 
@@ -711,6 +752,21 @@ states, and revalidation are internal ledger slots; an examiner-mode export
 omits them by design.
 """
 
+ADDITIVE_MEMBERS_NOTE = """\
+This bundle carries members this format version does not define. They are
+reported above exactly as carried and are not interpreted. They are inside
+the sealed payload or the signed envelope, so INTEGRITY and SIGNATURE cover
+them. They change no result.
+"""
+
+STANDING_SUMMARY_NOTE = """\
+This bundle carries a standing summary. For its own cycle it states the
+approver's role category, recorded account status and attestation currency, or
+that the status is withheld. It carries no identifier of a person, and the
+authorizer's immutable reference is still not included. The summary is inside
+the sealed payload, so INTEGRITY and SIGNATURE cover it. It changes no result.
+"""
+
 NOT_INCLUDED = "not-included"
 
 
@@ -726,6 +782,16 @@ def _principal_lines(rows):
             f"lifecycle={row.get('lifecycle_state')} currency={row.get('currency')} "
             f"states={states}"
         )
+    return lines or ["    (empty)"]
+
+
+def _standing_lines(rows):
+    """Every member of every entry, verbatim, in name order."""
+    lines = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        lines.append("    " + " ".join(f"{name}={row[name]}" for name in sorted(row)))
     return lines or ["    (empty)"]
 
 
@@ -783,7 +849,12 @@ def render_authority_chain(facts: dict) -> list:
     principals = facts.get("principal_results")
     if principals is None:
         lines.append(f"  authorizer ref:   {NOT_INCLUDED} (immutable directory key is an internal slot)")
-        lines.append(f"  lifecycle:        {NOT_INCLUDED}")
+        standing = facts.get("standing_summary")
+        if standing is None:
+            lines.append(f"  lifecycle:        {NOT_INCLUDED}")
+        else:
+            lines.append("  lifecycle:        standing summary (additive member, reported verbatim):")
+            lines += _standing_lines(standing)
     else:
         lines.append("  authorizer ref / lifecycle (additive member, reported verbatim):")
         lines += _principal_lines(principals)
@@ -822,7 +893,18 @@ def render_authority_chain(facts: dict) -> list:
     lines.append(
         "  omitted by profile: " + (", ".join(str(item) for item in omitted) if omitted else NOT_INCLUDED)
     )
+    additive = facts.get("additive_members")
+    if isinstance(additive, dict) and additive:
+        lines.append("  additive members (not defined by this format version, reported verbatim):")
+        for where in ("payload", "issuer", "entitlement"):
+            for name in sorted(additive.get(where) or {}):
+                value = json.dumps(additive[where][name], ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+                lines.append(f"    {where}.{name} = {value}")
     lines += ["", AUTHORITY_CHAIN_NOTE.rstrip()]
+    if isinstance(additive, dict) and additive:
+        lines += ["", ADDITIVE_MEMBERS_NOTE.rstrip()]
+    if facts.get("standing_summary") is not None:
+        lines += ["", STANDING_SUMMARY_NOTE.rstrip()]
     return lines
 
 
@@ -934,7 +1016,12 @@ def main(argv=None) -> int:
     prog = program_name()
     parser = argparse.ArgumentParser(
         prog=prog,
-        description="Authority Provenance bundle v0.1.1; see SPEC.md and FORMAT.md.",
+        description="Authority Provenance bundle v0.1.2; see SPEC.md and FORMAT.md.",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"{prog} {VERIFIER_VERSION} (Authority Provenance bundle {SPEC_VERSION})",
     )
     parser.add_argument("bundle", help="path to the sealed bundle JSON file")
     parser.add_argument(

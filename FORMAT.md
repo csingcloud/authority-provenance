@@ -1,4 +1,4 @@
-# Authority Provenance bundle v0.1.1 — field tables and test vectors
+# Authority Provenance bundle v0.1.2 — field tables and test vectors
 
 **Companion to `SPEC.md`.** License: CC BY 4.0 (`LICENSE-SPEC`).
 
@@ -316,7 +316,8 @@ Either empty (`{}`) or the curation declaration: `boundary`, `statement`,
 Three payload members are not part of payload schema 1 and are not required
 by it: `principal_results`, `execution_results` and `revalidation_results`.
 Version 0.1 does not specify their contents. A bundle that carries none of
-them conforms; no example in this package carries them.
+them conforms; no example in this package carries them. A fourth,
+`standing_summary`, is specified below.
 
 A verifier MAY read each one and, when it is present as an array, report it
 verbatim as an additive member (`SPEC.md` §5.6). A verifier MUST NOT require
@@ -325,6 +326,43 @@ any of the four results or the exit code (`SPEC.md` §7). The reference
 verifier reports a member that is absent, or present but not an array, as
 `not-included` in its text report and as `null` in its `--json` output. Like
 every payload member, each is included in the digest.
+
+A fourth optional member, `standing_summary`, carries the reserved "Standing"
+and "Authorizer lifecycle" vocabulary of `SPEC.md` §8 for the bundle's own
+cycle. When present it is an array. Each entry is an object holding the cycle
+reference and cutoff date, and either a role category, a recorded lifecycle
+status, a recorded attestation currency, an evidence-basis class and an
+observation date, or a single `missing_basis` label saying the status is
+withheld. It never carries an identifier of a person. The rules above apply
+to it, except that in its `--json` output the reference verifier leaves it out
+when it is absent, and reports it under `additive_members` when it is present
+but not an array: a verifier MAY read it and report every entry verbatim, MUST
+NOT require it, and MUST NOT let it change any result or the exit code. The
+reference verifier prints it under `lifecycle` when present, and prints
+`not-included` when it is absent. A bundle without it is unchanged.
+
+| Entry member | Type | Meaning |
+|---|---|---|
+| `cycle_ref` | string | The bundle's own cycle. |
+| `cutoff_date` | date | The cycle's cutoff, as a calendar date. |
+| `role_category` | string | The authority-granting role category: `approver`, `activator` or `delegator`. |
+| `lifecycle_status` | string | The recorded account status: `active`, `active_no_lifecycle_observation`, `disabled`, `account_expired` or `deleted`. |
+| `attestation_currency` | string | `attested` or `unattested`, as recorded at the cutoff. |
+| `evidence_basis` | string | `observed`, `default_no_observation` or `governed_human_act`. |
+| `observation_date` | date or null | The date of the observation or act; null when there was none. |
+| `missing_basis` | string | Present only in a withheld entry, with `cycle_ref` and `cutoff_date` and nothing else. |
+
+`active_no_lifecycle_observation` with `default_no_observation` is a default,
+not an observation that the account is active. An entry carries either the
+first seven members above, or `cycle_ref`, `cutoff_date` and `missing_basis`,
+and no others; an empty array means the cycle holds no result for an
+authority-granting role. `examples/` holds one bundle that
+carries the member.
+
+Any other member of `payload`, `issuer` or `entitlement` that this version
+does not define is additive (`SPEC.md` §5.6). The reference verifier reports
+each one verbatim, by the object that carries it, and lets none change a
+result.
 
 ## 2. Test vectors
 

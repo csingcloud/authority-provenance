@@ -1,6 +1,6 @@
 [project]
 name = "ap-verify"
-version = "1.0.0"
+version = "1.1.0"
 description = "Reference offline verifier for Authority Provenance bundles (format cerydora-proof-bundle, version 1)."
 requires-python = ">=3.11"
 # Ed25519 signature verification only. `cryptography` ships audited wheels

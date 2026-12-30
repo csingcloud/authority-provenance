@@ -299,6 +299,35 @@
         "policy": {"$ref": "#/$defs/policy"}
       }
     },
+    "standingSummaryEntry": {
+      "description": "One entry of the optional standing_summary member: a recorded status for one role category, or a single label saying the status is withheld. It never carries an identifier of a person.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cycle_ref", "cutoff_date", "role_category", "lifecycle_status", "attestation_currency", "evidence_basis", "observation_date"],
+          "properties": {
+            "cycle_ref": {"$ref": "#/$defs/nonemptyString"},
+            "cutoff_date": {"$ref": "#/$defs/date"},
+            "role_category": {"$ref": "#/$defs/nonemptyString"},
+            "lifecycle_status": {"$ref": "#/$defs/nonemptyString"},
+            "attestation_currency": {"$ref": "#/$defs/nonemptyString"},
+            "evidence_basis": {"$ref": "#/$defs/nonemptyString"},
+            "observation_date": {"oneOf": [{"$ref": "#/$defs/date"}, {"type": "null"}]}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cycle_ref", "cutoff_date", "missing_basis"],
+          "properties": {
+            "cycle_ref": {"$ref": "#/$defs/nonemptyString"},
+            "cutoff_date": {"$ref": "#/$defs/date"},
+            "missing_basis": {"$ref": "#/$defs/nonemptyString"}
+          }
+        }
+      ]
+    },
     "payload": {
       "type": "object",
       "required": ["payload_schema", "bundle_id", "view", "generated_at", "synthetic", "authorization_source", "authorization_snapshot", "authorization_snapshot_digest", "evidence_manifest", "cycle_id", "as_of", "attestations", "remediation", "open_findings", "working_state_summary", "coverage_gaps", "complete_coverage", "valid_until", "policy", "ledger", "disclosure"],
@@ -323,7 +352,12 @@
         "valid_until": {"oneOf": [{"$ref": "#/$defs/timestamp"}, {"type": "null"}]},
         "policy": {"$ref": "#/$defs/policy"},
         "ledger": {"$ref": "#/$defs/ledger"},
-        "disclosure": {"$ref": "#/$defs/disclosure"}
+        "disclosure": {"$ref": "#/$defs/disclosure"},
+        "standing_summary": {
+          "description": "Optional. Not required by payload schema 1; a bundle without it conforms.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/standingSummaryEntry"}
+        }
       }
     }
   }

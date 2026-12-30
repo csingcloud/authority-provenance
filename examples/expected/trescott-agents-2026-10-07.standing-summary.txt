@@ -1,0 +1,65 @@
+ap_verify — proof bundle verification
+
+format:        cerydora-proof-bundle v1 (payload schema 1)
+CONFORMANCE:   PASS
+INTEGRITY:     PASS
+SIGNATURE:     VALID (self-generated key — a valid signature is continuity, not certification)
+ISSUER TRUST:  NOT_ESTABLISHED
+
+issuer:        dep-trescott-agents-demo-0001
+               sha256:d2a28ec8581826fbe75abecacc30a0b710a823bb55d3d96f61abb26e0747699f (self-generated)
+trust anchor:  not supplied
+entitlement:   pre-commercial-dev (issuer-asserted; reported, not judged)
+authorization: AUTH-TRE-2026-0011 v1.1
+               source digest 760766c38762324ea3561e6c524bd87775904efd6c472ef2de1a34d34995f298
+projection:    examiner-core-v1 — conditions evaluated=4 not_evaluated=12 withheld=3
+evidence:      4 cited (citation-only manifest — no replay or completeness claim)
+view:          examiner
+generated at:  2025-10-20T17:00:00.000000Z (issuer-asserted)
+synthetic:     True
+coverage:      complete=False gaps={'activity_conditions_unevaluated': 3, 'facts_matching_no_declared_condition': 5, 'prohibited_activities_unobservable': 2, 'prohibited_activities_untested': 0, 'prohibited_matrix_cells_untested': 6, 'standing_rule_facts_out_of_bounds': 0, 'ungoverned_sources': 0, 'unrecognized_flow_labels': 0}
+curation:      default
+
+authority chain (as carried by this bundle):
+  authorization:    AUTH-TRE-2026-0011 v1.1 · status active
+  cycle:            RC-TRE-AGENTS-2026-10-20 · as of 2025-10-20T09:00:00.000000Z
+  approver:         role 'Chief Information Security Officer (synthetic)' · identity_verified=True
+  authorizer ref:   not-included (immutable directory key is an internal slot)
+  lifecycle:        standing summary (additive member, reported verbatim):
+    attestation_currency=unattested cutoff_date=2025-10-20 cycle_ref=RC-TRE-AGENTS-2026-10-20 evidence_basis=observed lifecycle_status=deleted observation_date=2025-10-19 role_category=approver
+    attestation_currency=unattested cutoff_date=2025-10-20 cycle_ref=RC-TRE-AGENTS-2026-10-20 evidence_basis=observed lifecycle_status=deleted observation_date=2025-10-19 role_category=activator
+  determinations:   4 disclosed — conformant=4 unauthorized=0 drifted=0 expired=0
+  conditions:       evaluated=4 not_evaluated=12 withheld=3 (roster; not_evaluated is silence, never a pass)
+  actor continuity: not-included (attested / unattested / not-evaluated are internal slots)
+  drift states:     not-included
+  revalidation:     not-included
+  ledger:           verify=ok chain=sha256 append-only records_verified=not-included head_hash=not-included
+  omitted by profile: approver_identity_detail, authority_name, boundary_reasoning, control_requirements, data_flow_matrix_detail, disposition_history, evidence_predicates, internal_notes, relationships, residual_risks
+
+The authority-chain lines report only what the envelope carries. The verifier
+never reaches past the export to the serving platform; a member the bundle does
+not carry is reported as not-included — never inferred, never defaulted. In
+format version 1 the authorizer's immutable reference and lifecycle, the
+actor-continuity states (attested / unattested / not-evaluated), the drift
+states, and revalidation are internal ledger slots; an examiner-mode export
+omits them by design.
+
+This bundle carries a standing summary. For its own cycle it states the
+approver's role category, recorded account status and attestation currency, or
+that the status is withheld. It carries no identifier of a person, and the
+authorizer's immutable reference is still not included. The summary is inside
+the sealed payload, so INTEGRITY and SIGNATURE cover it. It changes no result.
+
+NOTE: no trusted issuer key was supplied (--key). SIGNATURE VALID means the
+key carried INSIDE this envelope signed it — that proves possession of that
+key, not who the issuer is. ISSUER TRUST stays NOT_ESTABLISHED until you
+compare the key_id above against one received through a channel other than
+this bundle (contract, prior bundle, published key record).
+
+A fully passing verification proves the package conforms to the format and
+is exactly what the holder of the enclosed key sealed, under the
+issuer-asserted entitlement state. It does NOT prove the truth of the
+underlying determinations, the completeness of undisclosed sources, the
+legal sufficiency of the Authorization, when the bundle was sealed, or —
+without the source Authorization — that the projection is a complete
+derivation of it.
